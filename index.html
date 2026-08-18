@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Barback — Golden City Brewery</title>
+  <style>
+    :root {
+      --bg: #1a1410;
+      --panel: #2a211c;
+      --accent: #c4a35a;
+      --accent-dark: #8b7355;
+      --good: #4caf50;
+      --bad: #e53935;
+      --text: #f5e6d3;
+      --muted: #a89070;
+      --timer: #e8c547;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(ellipse at top, #2c2118 0%, transparent 60%),
+        radial-gradient(circle at 20% 80%, #3a2a1a 0%, transparent 40%);
+    }
+
+    /* ========== SCREENS ========== */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      padding: 1rem;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ========== START SCREEN ========== */
+    #start-screen h1 {
+      font-size: 3rem;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(196, 163, 90, 0.4);
+      margin-top: 2.5rem;
+      margin-bottom: 0.25rem;
+    }
+    #start-screen .subtitle {
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+    .rules {
+      background: var(--panel);
+      border: 1px solid var(--accent-dark);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      width: 100%;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .rules h3 {
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      font-size: 1.05rem;
+    }
+    .rules ul {
+      padding-left: 1.2rem;
+    }
+    .rules li {
+      margin-bottom: 0.35rem;
+    }
+
+    /* ========== BUTTONS ========== */
+    .btn {
+      background: linear-gradient(180deg, #d4b46a, #a8843a);
+      color: #1a1410;
+      border: none;
+      border-radius: 10px;
+      padding: 0.9rem 2.2rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 0 #6b5220, 0 6px 16px rgba(0,0,0,0.4);
+      transition: transform 0.08s, box-shadow 0.08s;
+      user-select: none;
+    }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #6b5220, 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .btn.secondary {
+      background: linear-gradient(180deg, #5a4a3a, #3a3028);
+      color: var(--text);
+      box-shadow: 0 4px 0 #1a1410, 0 6px 16px rgba(0,0,0,0.4);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ========== HUD ========== */
+    #hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.95rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .hud-item {
+      background: var(--panel);
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid #3d3228;
+    }
+    .hud-item strong {
+      color: var(--accent);
+    }
+    #mood-display {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+
+    /* Timer bar */
+    #timer-wrap {
+      width: 100%;
+      height: 10px;
+      background: #3a3028;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      border: 1px solid #4a3e32;
+    }
+    #timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--timer), #f0a030);
+      transition: width 0.1s linear;
+      border-radius: 5px;
+    }
+    #timer-bar.warning {
+      background: linear-gradient(90deg, #e53935, #ff7043);
+    }
+
+    /* ========== CUSTOMER CARD ========== */
+    #customer-card {
+      width: 100%;
+      background: var(--panel);
+      border-radius: 16px;
+      border: 2px solid var(--accent-dark);
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    #customer-card.correct {
+      box-shadow: 0 0 0 3px var(--good), 0 0 30px rgba(76, 175, 80, 0.35);
+      animation: pop 0.35s ease;
+    }
+    #customer-card.wrong {
+      box-shadow: 0 0 0 3px var(--bad), 0 0 30px rgba(229, 57, 53, 0.35);
+      animation: shake 0.45s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    #avatar {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      margin: 0 auto 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      border: 3px solid var(--accent);
+      background: linear-gradient(145deg, #3d3228, #2a211c);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    #customer-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+    #customer-desc {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.4;
+      min-height: 2.8em;
+    }
+
+    /* ========== BEER BUTTONS ========== */
+    #beer-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      width: 100%;
+      margin-bottom: 1rem;
+    }
+    .beer-btn {
+      background: linear-gradient(180deg, #3d3228, #2a211c);
+      border: 2px solid #5a4a3a;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 0.85rem 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+      line-height: 1.25;
+      min-height: 58px;
+      user-select: none;
+    }
+    .beer-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #4a3e32, #352a22);
+    }
+    .beer-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .beer-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .beer-btn .beer-name {
+      display: block;
+    }
+    .beer-btn .beer-sub {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    /* Special full-width for 5th beer */
+    .beer-btn.full {
+      grid-column: 1 / -1;
+    }
+
+    /* ========== FEEDBACK ========== */
+    #feedback {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(26, 20, 16, 0.95);
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      padding: 1.5rem 2rem;
+      text-align: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90%;
+      min-width: 260px;
+    }
+    #feedback.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+    #feedback.good {
+      border-color: var(--good);
+    }
+    #feedback.bad {
+      border-color: var(--bad);
+    }
+    #feedback-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.4rem;
+    }
+    #feedback-msg {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    /* ========== END SCREENS ========== */
+    .end-title {
+      font-size: 2.4rem;
+      margin: 2.5rem 0 0.5rem;
+      font-weight: 800;
+    }
+    .end-title.promoted { color: var(--good); }
+    .end-title.fired { color: var(--bad); }
+    .end-stats {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+      width: 100%;
+      text-align: center;
+      border: 1px solid #3d3228;
+    }
+    .end-stats p {
+      margin: 0.4rem 0;
+      font-size: 1.05rem;
+    }
+
+    /* Level up banner */
+    #level-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      flex-direction: column;
+    }
+    #level-banner.show {
+      display: flex;
+    }
+    #level-banner h2 {
+      font-size: 2.8rem;
+      color: var(--accent);
+      text-shadow: 0 0 30px rgba(196, 163, 90, 0.6);
+      animation: pop 0.5s ease;
+    }
+    #level-banner p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1.2rem;
+    }
+
+    footer {
+      margin-top: auto;
+      padding: 1rem;
+      font-size: 0.75rem;
+      color: #5a4a3a;
+      text-align: center;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 400px) {
+      #start-screen h1 { font-size: 2.4rem; }
+      .beer-btn { font-size: 0.88rem; padding: 0.75rem 0.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========== START SCREEN ========== -->
+  <div id="start-screen" class="screen active">
+    <h1>BARBACK</h1>
+    <div class="subtitle">Golden City Brewery</div>
+
+    <div class="rules">
+      <h3>How to play</h3>
+      <ul>
+        <li>Colorado School of Mines students line up at the window.</li>
+        <li>Profile them fast and pour the right beer.</li>
+        <li>You have a timer — don’t make them wait.</li>
+        <li>Correct pours raise the mood. Wrong ones tank it.</li>
+        <li>Serve 10 customers. Happy enough? You get promoted. Otherwise… you’re fired.</li>
+      </ul>
+    </div>
+
+    <button class="btn" id="btn-start">START SHIFT</button>
+    <p style="margin-top:1.5rem; color:var(--muted); font-size:0.9rem;">
+      High Score: <span id="high-score">0</span>
+    </p>
+  </div>
+
+  <!-- ========== GAME SCREEN ========== -->
+  <div id="game-screen" class="screen">
+    <div id="hud">
+      <div class="hud-item">Level <strong id="level-num">1</strong></div>
+      <div class="hud-item">Score <strong id="score">0</strong></div>
+      <div class="hud-item">Customer <strong id="cust-num">1</strong>/10</div>
+      <div class="hud-item" id="mood-display">😐</div>
+    </div>
+
+    <div id="timer-wrap">
+      <div id="timer-bar"></div>
+    </div>
+
+    <div id="customer-card">
+      <div id="avatar">👤</div>
+      <div id="customer-name">Customer</div>
+      <div id="customer-desc">Looking around…</div>
+    </div>
+
+    <div id="beer-buttons">
+      <button class="beer-btn" data-beer="Pink Guava">
+        <span class="beer-name">Pink Guava</span>
+        <span class="beer-sub">Fruited Sour</span>
+      </button>
+      <button class="beer-btn" data-beer="Evolution IPA">
+        <span class="beer-name">Evolution IPA</span>
+        <span class="beer-sub">West Coast</span>
+      </button>
+      <button class="beer-btn" data-beer="Clear Creek Kölsch">
+        <span class="beer-name">Clear Creek Kölsch</span>
+        <span class="beer-sub">Crisp & Clean</span>
+      </button>
+      <button class="beer-btn" data-beer="Legendary Red">
+        <span class="beer-name">Legendary Red</span>
+        <span class="beer-sub">Amber Ale</span>
+      </button>
+      <button class="beer-btn full" data-beer="Seasonal">
+        <span class="beer-name" id="seasonal-name">Seasonal</span>
+        <span class="beer-sub" id="seasonal-sub">Fresh Hop Pale</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== FEEDBACK OVERLAY ========== -->
+  <div id="feedback">
+    <div id="feedback-title">Nice pour!</div>
+    <div id="feedback-msg">They wanted the Kölsch.</div>
+    <button class="btn" id="btn-next" style="display:none;">NEXT</button>
+  </div>
+
+  <!-- ========== LEVEL BANNER ========== -->
+  <div id="level-banner">
+    <h2>PROMOTED!</h2>
+    <p id="level-banner-text">Level 2 — The rush intensifies</p>
+  </div>
+
+  <!-- ========== END SCREEN ========== -->
+  <div id="end-screen" class="screen">
+    <div class="end-title" id="end-title">PROMOTED</div>
+    <div class="end-stats">
+      <p>Final Score: <strong id="final-score">0</strong></p>
+      <p>Correct: <strong id="final-correct">0</strong> / 10</p>
+      <p>Mood: <span id="final-mood">😐</span></p>
+    </div>
+    <button class="btn" id="btn-again">PLAY AGAIN</button>
+    <button class="btn secondary" id="btn-menu" style="margin-top:0.8rem;">MAIN MENU</button>
+  </div>
+
+  <footer>Barback • Golden City Brewery inspired</footer>
+
+  <script>
+    // ========== AUDIO (Web Audio API) ==========
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration, type = 'square', gain = 0.08) {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(gain, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function sfxSuccess() {
+      playTone(523.25, 0.08, 'square', 0.07);
+      setTimeout(() => playTone(659.25, 0.08, 'square', 0.07), 70);
+      setTimeout(() => playTone(783.99, 0.15, 'square', 0.08), 140);
+    }
+
+    function sfxFail() {
+      playTone(180, 0.18, 'sawtooth', 0.09);
+      setTimeout(() => playTone(120, 0.25, 'sawtooth', 0.07), 100);
+    }
+
+    function sfxTick() {
+      playTone(880, 0.03, 'square', 0.03);
+    }
+
+    function sfxLevelUp() {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.12, 'square', 0.08), i * 90);
+      });
+    }
+
+    function sfxGameOver() {
+      playTone(300, 0.2, 'triangle', 0.08);
+      setTimeout(() => playTone(220, 0.3, 'triangle', 0.07), 150);
+      setTimeout(() => playTone(150, 0.4, 'triangle', 0.06), 300);
+    }
+
+    // ========== GAME DATA ==========
+    const BEERS = [
+      "Pink Guava",
+      "Evolution IPA",
+      "Clear Creek Kölsch",
+      "Legendary Red",
+      "Seasonal"
+    ];
+
+    const LEVELS = [
+      {
+        name: "Level 1 — Opening Shift",
+        timeLimit: 11,          // seconds per customer
+        seasonalName: "Seasonal",
+        seasonalSub: "Fresh Hop Pale",
+        promoteThreshold: 6     // need at least this many correct
+      },
+      {
+        name: "Level 2 — Friday Rush",
+        timeLimit: 8,
+        seasonalName: "Seasonal",
+        seasonalSub: "Hazy Double IPA",
+        promoteThreshold: 7
+      },
+      {
+        name: "Level 3 — Championship Night",
+        timeLimit: 6.5,
+        seasonalName: "Seasonal",
+        seasonalSub: "Barrel-Aged Stout",
+        promoteThreshold: 8
+      }
+    ];
+
+    // Customer pools – visual cues map to preferred beer
+    const CUSTOMER_POOL = [
+      // Clear Creek Kölsch (clean, precise, athletic, textbook)
+      { name: "Tyler", avatar: "🤓", desc: "Short neat hair, wire glasses, Mines hoodie, engineering textbook sticking out of backpack. Looks precise and polite.", beer: "Clear Creek Kölsch" },
+      { name: "Emma", avatar: "👱‍♀️", desc: "Blonde hair in a clean ponytail, athletic build, plain navy Mines tee and light jacket. Focused, no-nonsense energy.", beer: "Clear Creek Kölsch" },
+      { name: "Marcus", avatar: "🧑‍💻", desc: "Clean-shaven, short hair, laptop bag, quiet and observant. Looks like he just left a study group.", beer: "Clear Creek Kölsch" },
+      { name: "Priya", avatar: "👩‍🔬", desc: "Neat dark hair, lab-coat energy even in street clothes, calm and efficient posture.", beer: "Clear Creek Kölsch" },
+
+      // Evolution IPA (beard, flannel, craft nerd, thoughtful)
+      { name: "Jake", avatar: "🧔", desc: "Full beard, messy brown hair, flannel over a dark tee, thoughtful hand on chin. Classic craft beer stance.", beer: "Evolution IPA" },
+      { name: "Derek", avatar: "👨‍🦱", desc: "Thick-rimmed glasses, flannel, backpack covered in pins and patches. Slightly awkward but curious look.", beer: "Evolution IPA" },
+      { name: "Sam", avatar: "🧔‍♂️", desc: "Bearded, wearing a faded local brewery shirt under an open flannel. Scanning the tap list carefully.", beer: "Evolution IPA" },
+      { name: "Alex", avatar: "🧑", desc: "Tousled hair, flannel tied around waist, looks like he just came from a trail but still cares about hops.", beer: "Evolution IPA" },
+
+      // Pink Guava (colorful, fun, pink highlights, party energy)
+      { name: "Maya", avatar: "👩‍🎤", desc: "Long wavy hair with pink highlights, bright smile, colorful patterned top under a black jacket. Energetic and fun.", beer: "Pink Guava" },
+      { name: "Zoe", avatar: "🌸", desc: "Bright colored nails, playful expression, statement earrings, looks ready for a good time.", beer: "Pink Guava" },
+      { name: "Riley", avatar: "🌈", desc: "Pastel hair streaks, oversized colorful hoodie, laughing with friends behind them. Party mode activated.", beer: "Pink Guava" },
+      { name: "Jordan", avatar: "✨", desc: "Glittery makeup accents, bold lipstick, vibing hard. Clearly not here for a bitter IPA.", beer: "Pink Guava" },
+
+      // Legendary Red (red accents, solid, confident, classic)
+      { name: "Chris", avatar: "🧢", desc: "Short reddish-brown hair and light beard, red & navy Mines baseball cap, dark hoodie. Confident and straightforward.", beer: "Legendary Red" },
+      { name: "Brett", avatar: "🐂", desc: "Solid build, red flannel, calm no-frills energy. Looks like he knows exactly what he wants.", beer: "Legendary Red" },
+      { name: "Hunter", avatar: "🔴", desc: "Wearing a red Mines beanie, strong posture, minimal words. Classic amber-ale drinker vibes.", beer: "Legendary Red" },
+      { name: "Cole", avatar: "🧔‍♂️", desc: "Ginger beard, red accents on jacket, stands like he’s been here a hundred times before.", beer: "Legendary Red" },
+
+      // Seasonal (quirky, experimental, unique fashion, offbeat)
+      { name: "Quinn", avatar: "🎸", desc: "Messy curly hair, vintage band tee, multiple pins on backpack, slightly awkward but curious expression.", beer: "Seasonal" },
+      { name: "Ash", avatar: "🔮", desc: "Unusual layered outfit, interesting jewelry, scanning the board for whatever looks weirdest tonight.", beer: "Seasonal" },
+      { name: "River", avatar: "🌀", desc: "Unconventional haircut, artistic jacket, the kind of person who asks “what’s new and different?”", beer: "Seasonal" },
+      { name: "Skyler", avatar: "🎨", desc: "Paint-splattered shoes, eclectic style, eyes lighting up at the idea of something seasonal and wild.", beer: "Seasonal" }
+    ];
+
+    // ========== STATE ==========
+    let levelIndex = 0;
+    let customerIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let mood = 0; // -5 to +5 roughly
+    let currentCustomers = [];
+    let currentCustomer = null;
+    let timerId = null;
+    let timeLeft = 0;
+    let acceptingInput = false;
+    let highScore = parseInt(localStorage.getItem('barback_high') || '0', 10);
+
+    // ========== DOM ==========
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const endScreen = document.getElementById('end-screen');
+    const feedback = document.getElementById('feedback');
+    const levelBanner = document.getElementById('level-banner');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnNext = document.getElementById('btn-next');
+    const btnAgain = document.getElementById('btn-again');
+    const btnMenu = document.getElementById('btn-menu');
+
+    const levelNumEl = document.getElementById('level-num');
+    const scoreEl = document.getElementById('score');
+    const custNumEl = document.getElementById('cust-num');
+    const moodEl = document.getElementById('mood-display');
+    const timerBar = document.getElementById('timer-bar');
+    const avatarEl = document.getElementById('avatar');
+    const nameEl = document.getElementById('customer-name');
+    const descEl = document.getElementById('customer-desc');
+    const cardEl = document.getElementById('customer-card');
+    const seasonalNameEl = document.getElementById('seasonal-name');
+    const seasonalSubEl = document.getElementById('seasonal-sub');
+    const highScoreEl = document.getElementById('high-score');
+
+    highScoreEl.textContent = highScore;
+
+    // ========== HELPERS ==========
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function moodEmoji(m) {
+      if (m >= 4) return '😄';
+      if (m >= 2) return '😊';
+      if (m >= 0) return '😐';
+      if (m >= -2) return '😕';
+      return '😠';
+    }
+
+    function updateHUD() {
+      levelNumEl.textContent = levelIndex + 1;
+      scoreEl.textContent = score;
+      custNumEl.textContent = customerIndex + 1;
+      moodEl.textContent = moodEmoji(mood);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickCustomers() {
+      // Ensure a good mix: roughly 2 of each beer type
+      const byBeer = {};
+      BEERS.forEach(b => byBeer[b] = CUSTOMER_POOL.filter(c => c.beer === b));
+      let selected = [];
+      BEERS.forEach(b => {
+        const pool = shuffle(byBeer[b]);
+        selected.push(...pool.slice(0, 2));
+      });
+      return shuffle(selected).slice(0, 10);
+    }
+
+    // ========== TIMER ==========
+    function startTimer() {
+      const limit = LEVELS[levelIndex].timeLimit;
+      timeLeft = limit;
+      timerBar.style.width = '100%';
+      timerBar.classList.remove('warning');
+
+      clearInterval(timerId);
+      const start = performance.now();
+
+      timerId = setInterval(() => {
+        const elapsed = (performance.now() - start) / 1000;
+        timeLeft = Math.max(0, limit - elapsed);
+        const pct = (timeLeft / limit) * 100;
+        timerBar.style.width = pct + '%';
+
+        if (pct < 30) timerBar.classList.add('warning');
+        if (pct < 25 && pct > 24) sfxTick();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          if (acceptingInput) handlePour(null); // timeout = fail
+        }
+      }, 50);
+    }
+
+    function stopTimer() {
+      clearInterval(timerId);
+    }
+
+    // ========== CORE FLOW ==========
+    function startLevel() {
+      const lvl = LEVELS[levelIndex];
+      seasonalNameEl.textContent = lvl.seasonalName;
+      seasonalSubEl.textContent = lvl.seasonalSub;
+
+      currentCustomers = pickCustomers();
+      customerIndex = 0;
+      correctCount = 0;
+      // mood carries a little between levels but soft reset
+      mood = Math.max(-1, Math.min(1, mood));
+
+      showScreen('game-screen');
+      nextCustomer();
+    }
+
+    function nextCustomer() {
+      if (customerIndex >= 10) {
+        endLevel();
+        return;
+      }
+
+      currentCustomer = currentCustomers[customerIndex];
+      avatarEl.textContent = currentCustomer.avatar;
+      nameEl.textContent = currentCustomer.name;
+      descEl.textContent = currentCustomer.desc;
+
+      cardEl.classList.remove('correct', 'wrong');
+      feedback.classList.remove('show', 'good', 'bad');
+      btnNext.style.display = 'none';
+
+      document.querySelectorAll('.beer-btn').forEach(b => b.disabled = false);
+      acceptingInput = true;
+      updateHUD();
+      startTimer();
+    }
+
+    function handlePour(chosenBeer) {
+      if (!acceptingInput) return;
+      acceptingInput = false;
+      stopTimer();
+
+      document.querySelectorAll('.beer-btn').forEach(b => b.disabled = true);
+
+      const correct = chosenBeer === currentCustomer.beer;
+      const isTimeout = chosenBeer === null;
+
+      if (correct) {
+        score += Math.max(50, Math.floor(timeLeft * 12) + 40);
+        correctCount++;
+        mood = Math.min(5, mood + 1);
+        cardEl.classList.add('correct');
+        sfxSuccess();
+
+        feedback.classList.add('good');
+        document.getElementById('feedback-title').textContent = 'Nice pour!';
+        document.getElementById('feedback-msg').textContent = `${currentCustomer.name} wanted the ${currentCustomer.beer}.`;
+      } else {
+        mood = Math.max(-5, mood - 1.5);
+        cardEl.classList.add('wrong');
+        sfxFail();
+
+        feedback.classList.add('bad');
+        document.getElementById('feedback-title').textContent = isTimeout ? 'Too slow!' : 'Wrong beer!';
+        document.getElementById('feedback-msg').textContent = `${currentCustomer.name} wanted the ${currentCustomer.beer}.`;
+      }
+
+      updateHUD();
+      feedback.classList.add('show');
+
+      // Auto advance after short delay
+      setTimeout(() => {
+        feedback.classList.remove('show');
+        customerIndex++;
+        setTimeout(nextCustomer, 280);
+      }, 1450);
+    }
+
+    function endLevel() {
+      const lvl = LEVELS[levelIndex];
+      const promoted = correctCount >= lvl.promoteThreshold;
+
+      if (promoted && levelIndex < LEVELS.length - 1) {
+        // Level up
+        sfxLevelUp();
+        levelBanner.querySelector('h2').textContent = 'PROMOTED!';
+        document.getElementById('level-banner-text').textContent = LEVELS[levelIndex + 1].name;
+        levelBanner.classList.add('show');
+
+        setTimeout(() => {
+          levelBanner.classList.remove('show');
+          levelIndex++;
+          startLevel();
+        }, 2200);
+      } else {
+        // Final end
+        showEndScreen(promoted);
+      }
+    }
+
+    function showEndScreen(promoted) {
+      showScreen('end-screen');
+      const title = document.getElementById('end-title');
+      if (promoted) {
+        title.textContent = 'PROMOTED';
+        title.className = 'end-title promoted';
+        sfxLevelUp();
+      } else {
+        title.textContent = 'YOU\'RE FIRED';
+        title.className = 'end-title fired';
+        sfxGameOver();
+      }
+
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-correct').textContent = correctCount;
+      document.getElementById('final-mood').textContent = moodEmoji(mood);
+
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('barback_high', highScore);
+        highScoreEl.textContent = highScore;
+      }
+    }
+
+    // ========== EVENTS ==========
+    btnStart.addEventListener('click', () => {
+      ensureAudio();
+      levelIndex = 0;
+      score = 0;
+      mood = 0;
+      startLevel();
+    });
+
+    document.querySelectorAll('.beer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        handlePour(btn.dataset.beer);
+      });
+    });
+
+    btnAgain.addEventListener('click', () => {
+      ensureAudio();
+      levelIndex = 0;
+      score = 0;
+      mood = 0;
+      startLevel();
+    });
+
+    btnMenu.addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+
+    // Prevent accidental zoom / double-tap issues on mobile
+    document.addEventListener('gesturestart', e => e.preventDefault());
+  </script>
+</body>
+</html>
